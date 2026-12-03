@@ -228,16 +228,16 @@ export const publications: Publication[] = [
 		authors: 'Anonymous authors',
 		title:
 			'A Participatory Evaluation Study of Language Learning Tools with Neurodivergent Children',
-		venue: 'Under review for a 2027 ACM conference',
-		status: 'under-review',
+		venue: 'Manuscript in preparation',
+		status: 'in-preparation',
 		contribution:
 			'First author. I planned the build, ran recruitment, designed the instruments, ran the in-home sessions, and coded the analysis. Findings are held until publication.'
 	},
 	{
 		authors: 'Anonymous authors',
 		title: 'A Study of Motivation in Alt Text Authoring',
-		venue: 'Under review for a 2027 ACM conference',
-		status: 'under-review',
+		venue: 'Manuscript in preparation',
+		status: 'in-preparation',
 		contribution:
 			'I joined after the original authors had graduated. I revised the discussion section and worked with the faculty advisor to bring the manuscript to submission readiness.'
 	}

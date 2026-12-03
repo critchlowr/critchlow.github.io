@@ -27,7 +27,7 @@ export interface Publication {
 	authors: string;
 	title: string;
 	venue: string;
-	status: 'published' | 'under-review';
+	status: 'published' | 'in-preparation';
 	/** An award or nomination, shown under the venue. */
 	honor?: string;
 	/** Funding acknowledgment, worded as in the paper. */

@@ -3,11 +3,11 @@
 	import SectionWrapper from '#lib/components/ui/SectionWrapper.svelte';
 	import ArrowLink from '#lib/components/ui/ArrowLink.svelte';
 
-	const statusLabel = { published: 'Peer-reviewed', 'under-review': 'Under review' };
+	const statusLabel = { published: 'Peer-reviewed', 'in-preparation': 'In preparation' };
 
-	// The published paper gets the olive tile; papers under review are smaller tiles.
+	// The published paper gets the olive tile; papers in preparation are smaller tiles.
 	const published = publications.filter((p) => p.status === 'published');
-	const underReview = publications.filter((p) => p.status === 'under-review');
+	const inPreparation = publications.filter((p) => p.status === 'in-preparation');
 </script>
 
 <SectionWrapper id="publications" headingId="publications-heading" title="Research">
@@ -73,7 +73,7 @@
 	</ul>
 
 	<ul class="mt-7 grid gap-6 md:grid-cols-2">
-		{#each underReview as pub (pub.title)}
+		{#each inPreparation as pub (pub.title)}
 			<li class="bg-surface-raised tile p-[clamp(1.25rem,3vw,2rem)]">
 				<p><span class="pill">{statusLabel[pub.status]}</span></p>
 				<h3 class="font-display text-ink-strong mt-4 text-[1.6rem] leading-[1.1] font-bold">
