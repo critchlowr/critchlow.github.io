@@ -3,26 +3,19 @@
 
 	interface Props {
 		id: string;
-		headingId: string;
 		title: string;
-		/** Sets the section on the sand band instead of the page colour. */
-		band?: boolean;
+		/** Classes for the section's ground, and for the box around its content. */
+		class?: string;
+		inner?: string;
 		children: Snippet;
 	}
 
-	let { id, headingId, title, band = false, children }: Props = $props();
+	let { id, title, class: ground, inner = 'wrap py-16 md:py-24', children }: Props = $props();
 </script>
 
-<!--
-	One section: a large heading and its content on the shared page width. Sections
-	are told apart by their ground colour and their own layout, so there is no rule
-	between them.
--->
-<section {id} aria-labelledby={headingId} class={[band && 'bg-band']}>
-	<div class="wrap py-16 md:py-24">
-		<h2 id={headingId} class="font-display text-ink-strong text-section mb-9 font-extrabold">
-			{title}
-		</h2>
+<section {id} aria-labelledby="{id}-heading" class={ground}>
+	<div class={inner}>
+		<h2 id="{id}-heading" class="section-title mb-9">{title}</h2>
 		{@render children()}
 	</div>
 </section>

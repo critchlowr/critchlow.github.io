@@ -1,17 +1,13 @@
 /**
- * The warehouse model behind the simulator: types, seed data, and the functions
- * that move orders through wave, pick, stage, pack, load and ship. Functions
- * mutate the arrays they are given; WarehouseGame passes in $state, so the UI
- * follows.
+ * The warehouse model behind the simulator: types, seed data, and the functions that move
+ * orders through wave, pick, stage, pack, load and ship. Functions mutate the arrays they are
+ * given; WarehouseGame passes in $state, so the UI follows.
  */
-
-// ── Types ──
 
 export type OrderStatus =
 	| 'Open'
 	| 'Released'
 	| 'Picking'
-	| 'Picked'
 	| 'Partial Stage'
 	| 'Staged'
 	| 'Packed'
@@ -31,29 +27,8 @@ export interface Order {
 	status: OrderStatus;
 }
 
-export interface OrderLine {
-	orderId: string;
-	lineNum: number;
-	sku: string;
-	itemName: string;
-	qtyOrdered: number;
-	qtyPicked: number;
-	qtyShipped: number;
-}
-
-export interface InventoryItem {
-	sku: string;
-	itemName: string;
-	location: string;
-	/** Reserve stock at the back of the warehouse, used to replenish. */
-	qtyAvailable: number;
-	/** Stock the system counts in the forward pick location. */
-	qtyOnHand: number;
-	/** On-hand units promised to open picks. */
-	qtyAllocated: number;
-	/** Units the system counts in the pick location that are not physically there. */
-	qtyMissing?: number;
-}
+export type OrderLine = ReturnType<typeof createSeedOrderLines>[number];
+export type InventoryItem = ReturnType<typeof createSeedInventory>[number];
 
 export interface Pick {
 	pickId: string;
@@ -67,16 +42,6 @@ export interface Pick {
 	source?: 'report-empty';
 }
 
-/** Units of one order line that no pick covers. */
-export interface Shortfall {
-	lineNum: number;
-	sku: string;
-	itemName: string;
-	missingQty: number;
-}
-
-// ── Seed data ──
-
 export const WAREHOUSE_NAME = 'Really Cool Big Warehouse';
 
 const ITEM_NAMES: Record<string, string> = {
@@ -88,25 +53,17 @@ const ITEM_NAMES: Record<string, string> = {
 	'PKZ-01': 'Pocket Kazoo'
 };
 
-export function createSeedOrders(): Order[] {
-	return [
-		{ orderId: '1001', customer: 'Little Baby Toy Shop', status: 'Open' },
-		{ orderId: '1002', customer: 'Giraffe General Store', status: 'Open' },
-		{ orderId: '1003', customer: 'Small Town Party Supply', status: 'Open' }
-	];
-}
+export const createSeedOrders = (): Order[] => [
+	{ orderId: '1001', customer: 'Little Baby Toy Shop', status: 'Open' },
+	{ orderId: '1002', customer: 'Giraffe General Store', status: 'Open' },
+	{ orderId: '1003', customer: 'Small Town Party Supply', status: 'Open' }
+];
 
-export function createSeedOrderLines(): OrderLine[] {
-	const line = (orderId: string, lineNum: number, sku: string, qtyOrdered: number): OrderLine => ({
-		orderId,
-		lineNum,
-		sku,
-		itemName: ITEM_NAMES[sku],
-		qtyOrdered,
-		qtyPicked: 0,
-		qtyShipped: 0
-	});
-
+export function createSeedOrderLines() {
+	const line = (orderId: string, lineNum: number, sku: string, qtyOrdered: number) => {
+		const itemName = ITEM_NAMES[sku];
+		return { orderId, lineNum, sku, itemName, qtyOrdered, qtyPicked: 0, qtyShipped: 0 };
+	};
 	return [
 		line('1001', 1, 'BBP-01', 3),
 		line('1001', 2, 'HMM-01', 2),
@@ -119,78 +76,53 @@ export function createSeedOrderLines(): OrderLine[] {
 	];
 }
 
-export function createSeedInventory(): InventoryItem[] {
-	const stock = (
-		sku: string,
-		location: string,
-		qtyAvailable: number,
-		qtyOnHand: number,
-		qtyMissing?: number
-	): InventoryItem => ({
+export function createSeedInventory() {
+	const stock = (sku: string, location: string, reserve: number, onHand: number, missing = 0) => ({
 		sku,
 		itemName: ITEM_NAMES[sku],
 		location,
-		qtyAvailable,
-		qtyOnHand,
+		/** Reserve stock at the back of the warehouse, used to replenish. */
+		qtyAvailable: reserve,
+		/** Stock the system counts in the forward pick location. */
+		qtyOnHand: onHand,
+		/** On-hand units promised to open picks. */
 		qtyAllocated: 0,
-		...(qtyMissing ? { qtyMissing } : {})
+		/** Units counted in the pick location that are not physically there. */
+		qtyMissing: missing
 	});
-
 	return [
-		//    SKU        location   reserve  on hand  missing
 		stock('BBP-01', 'A-01-01', 5, 10),
 		stock('HMM-01', 'A-01-02', 4, 8),
 		stock('STH-01', 'B-02-01', 3, 6),
-		// The system counts 5 but the shelf is empty, so the picker finds an empty
-		// location and has to report it. Count discrepancies like this are routine.
+		// Counted at 5 but physically empty, so every run has a location to report.
 		stock('MAYO-01', 'B-02-03', 2, 5, 5),
 		stock('RTV-01', 'C-03-01', 6, 12),
-		// Reserve is one unit under order 1003's demand, so every run reaches the
-		// pack station with one order short and a hold-or-ship decision to make.
+		// One unit under order 1003's demand, so every run has a hold-or-ship decision.
 		stock('PKZ-01', 'C-03-02', 2, 2)
 	];
 }
 
-// ── Lookups ──
-
 /** What is actually on the shelf, as opposed to what the system thinks. */
-export function physicalOnHand(inv: InventoryItem): number {
-	return Math.max(0, inv.qtyOnHand - (inv.qtyMissing ?? 0));
-}
+export const physicalOnHand = (inv: InventoryItem) => Math.max(0, inv.qtyOnHand - inv.qtyMissing);
 
 const stockOf = (sku: string, inventory: InventoryItem[]) => inventory.find((i) => i.sku === sku);
 
 const linesOf = (orderId: string, orderLines: OrderLine[]) =>
 	orderLines.filter((l) => l.orderId === orderId);
 
-/** The order line a pick, or an (order, line number) pair, belongs to. */
-const lineOf = (ref: { orderId: string; lineNum: number }, orderLines: OrderLine[]) =>
-	orderLines.find((l) => l.orderId === ref.orderId && l.lineNum === ref.lineNum);
+type LineRef = { orderId: string; lineNum: number };
 
-const picksOfLine = (line: OrderLine, picks: Pick[]) =>
-	picks.filter((p) => p.orderId === line.orderId && p.lineNum === line.lineNum);
+const onLine = (ref: LineRef) => (other: LineRef) =>
+	other.orderId === ref.orderId && other.lineNum === ref.lineNum;
 
-/** Units of a line no pick covers: ordered, less shipped, less every pick that has not shorted. */
-function missingQty(line: OrderLine, picks: Pick[]): number {
-	const covered = picksOfLine(line, picks)
-		.filter((p) => p.status !== 'Short')
-		.reduce((sum, p) => sum + p.qtyToPick, 0);
-	return line.qtyOrdered - line.qtyShipped - covered;
-}
+const totalQty = (picks: Pick[]) => picks.reduce((sum, p) => sum + p.qtyToPick, 0);
 
-/** Whether any pick has the given status. */
-export function anyPicksWithStatus(picks: Pick[], status: PickStatus): boolean {
-	return picks.some((p) => p.status === status);
-}
+/** Units of a line that no pick covers: ordered, less every pick that has not shorted. */
+const missingQty = (line: OrderLine, picks: Pick[]) =>
+	line.qtyOrdered - totalQty(picks.filter(onLine(line)).filter((p) => p.status !== 'Short'));
 
-/** Total short quantity for a SKU across all short picks. */
-export function getShortQtyForSku(sku: string, picks: Pick[]): number {
-	return picks
-		.filter((p) => p.sku === sku && p.status === 'Short')
-		.reduce((sum, p) => sum + p.qtyToPick, 0);
-}
-
-// ── Pick ids ──
+export const getShortQtyForSku = (sku: string, picks: Pick[]) =>
+	totalQty(picks.filter((p) => p.sku === sku && p.status === 'Short'));
 
 let pickCounter = 0;
 
@@ -199,84 +131,47 @@ export function resetPickIds() {
 	pickCounter = 0;
 }
 
-export function nextPickId(): string {
-	pickCounter++;
-	return `PCK-${String(pickCounter).padStart(3, '0')}`;
-}
+export const nextPickId = () => `PCK-${String(++pickCounter).padStart(3, '0')}`;
 
-// ── Wave and pick ──
-
-/**
- * Releases a wave: allocates stock to every open order and creates picks for
- * what could be allocated. Demand with no stock gets no pick.
- */
-export function waveRelease(
-	orders: Order[],
-	orderLines: OrderLine[],
-	inventory: InventoryItem[]
-): Pick[] {
+/** Allocates stock to every open order. Demand with no stock gets no pick. */
+export function waveRelease(orders: Order[], orderLines: OrderLine[], inventory: InventoryItem[]) {
 	const newPicks: Pick[] = [];
-
 	for (const order of orders.filter((o) => o.status === 'Open')) {
-		for (const line of linesOf(order.orderId, orderLines)) {
-			const inv = stockOf(line.sku, inventory);
+		for (const { orderId, lineNum, sku, qtyOrdered, qtyPicked } of linesOf(
+			order.orderId,
+			orderLines
+		)) {
+			const inv = stockOf(sku, inventory);
 			if (!inv) continue;
+			const qtyToPick = Math.min(inv.qtyOnHand - inv.qtyAllocated, qtyOrdered - qtyPicked);
+			if (qtyToPick <= 0) continue;
 
-			const needed = line.qtyOrdered - line.qtyPicked;
-			const unallocated = Math.max(0, inv.qtyOnHand - inv.qtyAllocated);
-			const assignQty = Math.min(unallocated, needed);
-			if (assignQty <= 0) continue;
-
-			inv.qtyAllocated += assignQty;
-			newPicks.push({
-				pickId: nextPickId(),
-				orderId: order.orderId,
-				lineNum: line.lineNum,
-				sku: line.sku,
-				fromLocation: inv.location,
-				qtyToPick: assignQty,
-				status: 'Assigned'
-			});
+			inv.qtyAllocated += qtyToPick;
+			const pickId = nextPickId();
+			const fromLocation = inv.location;
+			newPicks.push({ pickId, orderId, lineNum, sku, fromLocation, qtyToPick, status: 'Assigned' });
 		}
-
 		order.status = 'Released';
 	}
-
 	return newPicks;
 }
 
-/** Takes `qty` units of a pick off the shelf and credits its order line. */
-function takeFromShelf(
-	pick: Pick,
-	qty: number,
-	inventory: InventoryItem[],
-	orderLines: OrderLine[]
-) {
+/** Confirms a pick: takes it from the shelf and credits the order line. */
+export function executePick(pick: Pick, inventory: InventoryItem[], orderLines: OrderLine[]) {
 	const inv = stockOf(pick.sku, inventory);
 	if (inv) {
-		inv.qtyOnHand -= qty;
-		inv.qtyAllocated -= qty;
+		inv.qtyOnHand -= pick.qtyToPick;
+		inv.qtyAllocated -= pick.qtyToPick;
 	}
-
-	const line = lineOf(pick, orderLines);
-	if (line) line.qtyPicked += qty;
-
+	const line = orderLines.find(onLine(pick));
+	if (line) line.qtyPicked += pick.qtyToPick;
 	pick.status = 'Picked';
 }
 
-/** Confirms a pick: takes it from the shelf and credits the order line. */
-export function executePick(pick: Pick, inventory: InventoryItem[], orderLines: OrderLine[]): void {
-	takeFromShelf(pick, pick.qtyToPick, inventory, orderLines);
-}
-
 /**
- * Reports a pick location empty: the picker found less than the pick asked for.
- *
- * - Some stock there: the pick shrinks to what was taken, and the rest becomes a Short pick.
- * - Nothing there: the whole pick becomes Short.
- * - The location is zeroed, and every other open pick of the SKU shorts too.
- *
- * Returns how many units were taken, and whether reserve can replenish.
+ * Reports a pick location empty. If some stock was there, the pick shrinks to what was taken and
+ * the rest becomes a Short pick; otherwise the whole pick shorts. The location is zeroed, so
+ * every other open pick of the SKU shorts too.
  */
 export function reportEmpty(
 	pick: Pick,
@@ -288,289 +183,174 @@ export function reportEmpty(
 
 	const inv = stockOf(pick.sku, inventory);
 	const onShelf = inv ? physicalOnHand(inv) : 0;
-	let pickedQty = 0;
+	const pickedQty = onShelf < pick.qtyToPick ? onShelf : 0;
 
-	if (onShelf > 0 && onShelf < pick.qtyToPick) {
-		// Partial pick: the picker takes what is there, and the remainder shorts.
-		pickedQty = onShelf;
-		const remainder = pick.qtyToPick - pickedQty;
-
+	if (pickedQty > 0) {
+		// Assigned for now: the sweep below shorts it with the rest.
+		picks.push({ ...pick, pickId: nextPickId(), qtyToPick: pick.qtyToPick - pickedQty });
 		pick.qtyToPick = pickedQty;
-		takeFromShelf(pick, pickedQty, inventory, orderLines);
-
-		picks.push({
-			pickId: nextPickId(),
-			orderId: pick.orderId,
-			lineNum: pick.lineNum,
-			sku: pick.sku,
-			fromLocation: pick.fromLocation,
-			qtyToPick: remainder,
-			status: 'Short',
-			source: 'report-empty'
-		});
-	} else {
-		// Nothing usable on hand: the whole pick shorts.
-		pick.status = 'Short';
-		pick.source = 'report-empty';
+		executePick(pick, inventory, orderLines);
 	}
 
-	// The location is empty for everyone, so every other open pick of this SKU shorts too.
-	for (const other of picks) {
-		if (other.sku === pick.sku && other.status === 'Assigned') {
-			other.status = 'Short';
-			other.source = 'report-empty';
-		}
+	for (const open of picks) {
+		if (open.sku !== pick.sku || open.status !== 'Assigned') continue;
+		open.status = 'Short';
+		open.source = 'report-empty';
 	}
 
-	// The report doubles as a count: the location holds nothing, so nothing in it
-	// is allocated either.
-	if (inv) {
-		inv.qtyOnHand = 0;
-		inv.qtyMissing = 0;
-		inv.qtyAllocated = 0;
-	}
-
+	if (inv) inv.qtyOnHand = inv.qtyMissing = inv.qtyAllocated = 0;
 	return { pickedQty, canReplen: !!inv && inv.qtyAvailable > 0 };
 }
 
-// ── Replenishment ──
-
-/**
- * Completes a replenishment: moves up to `qty` units of a SKU from reserve to
- * its pick location, then re-opens the short picks that stock covers.
- */
+/** Moves up to `qty` units from reserve to the pick location, then re-opens the short picks it covers. */
 export function completeReplen(
 	sku: string,
 	qty: number,
 	inventory: InventoryItem[],
 	picks: Pick[]
-): void {
+) {
 	const inv = stockOf(sku, inventory);
-	if (inv) {
-		const moveQty = Math.min(qty, inv.qtyAvailable);
-		inv.qtyAvailable -= moveQty;
-		inv.qtyOnHand += moveQty;
-	}
+	if (!inv) return;
+	const moved = Math.min(qty, inv.qtyAvailable);
+	inv.qtyAvailable -= moved;
+	inv.qtyOnHand += moved;
 
-	let remaining = qty;
 	for (const pick of picks) {
-		if (pick.sku !== sku || pick.status !== 'Short' || pick.qtyToPick > remaining) continue;
+		if (pick.sku !== sku || pick.status !== 'Short' || pick.qtyToPick > qty) continue;
 		pick.status = 'Assigned';
-		if (inv) inv.qtyAllocated += pick.qtyToPick;
-		remaining -= pick.qtyToPick;
+		inv.qtyAllocated += pick.qtyToPick;
+		qty -= pick.qtyToPick;
 	}
 }
 
-/**
- * Demand on an order line that no pick covers but reserve stock can, or null if
- * there is none. `replenQty` is the smaller of that demand and the reserve.
- */
+/** Demand on an order line that no pick covers but reserve stock can, or null if there is none. */
 export function getReplenishableDemand(
 	orderId: string,
 	lineNum: number,
 	orderLines: OrderLine[],
 	picks: Pick[],
 	inventory: InventoryItem[]
-): { sku: string; replenQty: number; location: string } | null {
-	const line = lineOf({ orderId, lineNum }, orderLines);
-	if (!line) return null;
-
-	const unmet = missingQty(line, picks);
-	const inv = stockOf(line.sku, inventory);
-	if (unmet <= 0 || !inv || inv.qtyAvailable <= 0) return null;
-
-	return {
-		sku: line.sku,
-		replenQty: Math.min(unmet, inv.qtyAvailable),
-		location: inv.location
-	};
+) {
+	const line = orderLines.find(onLine({ orderId, lineNum }));
+	const inv = line && stockOf(line.sku, inventory);
+	const replenQty = inv ? Math.min(missingQty(line, picks), inv.qtyAvailable) : 0;
+	return inv && replenQty > 0 ? { sku: line.sku, replenQty, location: inv.location } : null;
 }
-
-// ── Stage, pack, load, ship ──
 
 /** Moves every pick with status `from` on to `to`, optionally for one order only. */
-function advance(picks: Pick[], from: PickStatus, to: PickStatus, orderId?: string): number {
-	let moved = 0;
-	for (const pick of picks) {
-		if (pick.status !== from || (orderId && pick.orderId !== orderId)) continue;
-		pick.status = to;
-		moved++;
-	}
-	return moved;
+function advance(picks: Pick[], from: PickStatus, to: PickStatus, orderId?: string) {
+	const moving = picks.filter((p) => p.status === from && (!orderId || p.orderId === orderId));
+	for (const pick of moving) pick.status = to;
+	return moving;
 }
 
-/** Stages every picked item, across all orders. */
-export function stageAll(picks: Pick[]): void {
-	advance(picks, 'Picked', 'Staged');
-}
+export const stageAll = (picks: Pick[]) => void advance(picks, 'Picked', 'Staged');
 
-/**
- * How many units of an order are missing, and which lines they belong to.
- * Drives the shortfall warning on the pack station.
- */
-export function getPackShortfall(
-	orderId: string,
-	orderLines: OrderLine[],
-	picks: Pick[]
-): Shortfall[] {
-	return linesOf(orderId, orderLines)
-		.map((line) => ({
-			lineNum: line.lineNum,
-			sku: line.sku,
-			itemName: line.itemName,
-			missingQty: missingQty(line, picks)
-		}))
+/** The lines of an order with units missing. Drives the warning on the pack station. */
+export const getPackShortfall = (orderId: string, orderLines: OrderLine[], picks: Pick[]) =>
+	linesOf(orderId, orderLines)
+		.map((line) => {
+			const { lineNum, sku, itemName } = line;
+			return { lineNum, sku, itemName, missingQty: missingQty(line, picks) };
+		})
 		.filter((s) => s.missingQty > 0);
+
+/** Is every ordered unit accounted for? */
+export const canPackComplete = (orderId: string, orderLines: OrderLine[], picks: Pick[]) =>
+	getPackShortfall(orderId, orderLines, picks).length === 0;
+
+/** Packs an order's staged picks. Refuses an incomplete order unless forced. */
+export function packOrder(orderId: string, orderLines: OrderLine[], picks: Pick[], force = false) {
+	if (!force && !canPackComplete(orderId, orderLines, picks)) return false;
+	return advance(picks, 'Staged', 'Packed', orderId).length > 0;
 }
 
-/**
- * Can this order be packed complete — is every ordered unit accounted for?
- * False when a line is still short, or has demand no pick covers.
- */
-export function canPackComplete(orderId: string, orderLines: OrderLine[], picks: Pick[]): boolean {
-	const hasShort = picks.some((p) => p.orderId === orderId && p.status === 'Short');
-	return !hasShort && getPackShortfall(orderId, orderLines, picks).length === 0;
-}
-
-/**
- * Packs one order. Packing is order-scoped: it asks whether the order is whole
- * enough to ship, which is where a short finally costs something.
- *
- * - Complete order: staged picks become Packed.
- * - Incomplete and force=false: refuses, so the player can wait for replen.
- * - Incomplete and force=true: packs what is there and the order ships partial.
- *
- * Returns whether anything was packed.
- */
-export function packOrder(
-	orderId: string,
-	orderLines: OrderLine[],
-	picks: Pick[],
-	force = false
-): boolean {
-	const complete = getPackShortfall(orderId, orderLines, picks).length === 0;
-	if (!complete && !force) return false;
-	return advance(picks, 'Staged', 'Packed', orderId) > 0;
-}
-
-/**
- * Holds a short order instead of shipping it partial. Its staged stock stays in
- * staging and the order waits for the next inbound to ship complete.
- */
-export function holdOrder(orderId: string, orders: Order[], picks: Pick[]): void {
+/** Keeps a short order in staging until the next inbound, instead of shipping it partial. */
+export function holdOrder(orderId: string, orders: Order[], picks: Pick[]) {
 	advance(picks, 'Staged', 'Held', orderId);
 	const order = orders.find((o) => o.orderId === orderId);
 	if (order) order.status = 'Held';
 }
 
-/**
- * Loads every packed item, across all orders. Staged-but-unpacked stock stays put —
- * nothing goes on the truck until it has been packed.
- */
-export function loadAll(picks: Pick[]): void {
-	advance(picks, 'Packed', 'Loaded');
-}
+/** Loads every packed item. Nothing goes on the truck until it has been packed. */
+export const loadAll = (picks: Pick[]) => void advance(picks, 'Packed', 'Loaded');
 
 /** Ships every loaded item, credits the order lines, and updates order statuses. */
-export function shipAllLoaded(picks: Pick[], orderLines: OrderLine[], orders: Order[]): void {
-	for (const pick of picks) {
-		if (pick.status !== 'Loaded') continue;
-		pick.status = 'Shipped';
-		const line = lineOf(pick, orderLines);
+export function shipAllLoaded(picks: Pick[], orderLines: OrderLine[], orders: Order[]) {
+	for (const pick of advance(picks, 'Loaded', 'Shipped')) {
+		const line = orderLines.find(onLine(pick));
 		if (line) line.qtyShipped += pick.qtyToPick;
 	}
-
 	refreshOrderStatuses(orders, orderLines, picks);
 }
 
-// ── Order status ──
-
 /** The status an in-flight order should show, worked out from its lines and picks. */
-function statusFor(order: Order, orderLines: OrderLine[], picks: Pick[]): OrderStatus {
-	const lines = linesOf(order.orderId, orderLines);
-	const orderPicks = picks.filter((p) => p.orderId === order.orderId);
-	const has = (status: PickStatus) => orderPicks.some((p) => p.status === status);
+function statusFor(orderId: string, orderLines: OrderLine[], picks: Pick[]): OrderStatus {
+	const lines = linesOf(orderId, orderLines);
+	const statuses = picks.filter((p) => p.orderId === orderId).map((p) => p.status);
+	const has = (status: PickStatus) => statuses.includes(status);
 
-	if (lines.every((l) => l.qtyShipped >= l.qtyOrdered)) return 'Shipped';
-
-	if (lines.some((l) => l.qtyShipped > 0)) {
-		// Every pick shipped or shorted: the order is done, even if partial.
-		const done = orderPicks.every((p) => p.status === 'Shipped' || p.status === 'Short');
-		return done ? 'Shipped' : 'Partial Ship';
-	}
-
-	if (orderPicks.length === 0) return 'Released';
-
-	// Everything shorted and nothing left to fulfil: the order is done.
-	if (orderPicks.every((p) => p.status === 'Short')) return 'Shipped';
+	if (statuses.length === 0) return 'Released';
+	// Every pick shipped or shorted: the order is done, even if partial.
+	if (statuses.every((s) => s === 'Shipped' || s === 'Short')) return 'Shipped';
+	if (lines.some((l) => l.qtyShipped > 0)) return 'Partial Ship';
 
 	// Otherwise the order takes the furthest status among its picks.
-	const pickingStill = has('Assigned') || has('Picked');
+	const picking = has('Assigned') || has('Picked');
 	if (has('Loaded')) return 'Loaded';
-	// Packed short: the player chose to ship it incomplete.
 	if (has('Packed')) return has('Short') ? 'Partial Pack' : 'Packed';
-	if (has('Staged')) return pickingStill ? 'Partial Stage' : 'Staged';
-	return pickingStill ? 'Picking' : 'Released';
+	if (has('Staged')) return picking ? 'Partial Stage' : 'Staged';
+	return picking ? 'Picking' : 'Released';
 }
 
-/**
- * Recomputes every in-flight order's status from its picks. Call after any pick
- * changes. Open, Shipped and Held orders are left as they are.
- */
-export function refreshOrderStatuses(
-	orders: Order[],
-	orderLines: OrderLine[],
-	picks: Pick[]
-): void {
+/** Recomputes in-flight orders' statuses. Call after any pick changes. */
+export function refreshOrderStatuses(orders: Order[], orderLines: OrderLine[], picks: Pick[]) {
 	for (const order of orders) {
-		if (order.status === 'Open' || order.status === 'Shipped' || order.status === 'Held') continue;
-		order.status = statusFor(order, orderLines, picks);
+		if (['Open', 'Shipped', 'Held'].includes(order.status)) continue;
+		order.status = statusFor(order.orderId, orderLines, picks);
 	}
 }
 
 /** The run is over once every order has either shipped or been held. */
-export function allOrdersResolved(orders: Order[]): boolean {
-	return orders.every((o) => o.status === 'Shipped' || o.status === 'Held');
-}
-
-/** The steps a line's picks move through, in order. */
-const PROGRESS_STEPS = ['Picked', 'Staged', 'Packed', 'Loaded', 'Shipped'] as const;
+export const allOrdersResolved = (orders: Order[]) =>
+	orders.every((o) => o.status === 'Shipped' || o.status === 'Held');
 
 /**
- * Per-order progress counted in lines, not picks. Each line counts at the
- * furthest step any of its picks has reached, and at every step before it; a
- * line with a Short pick also counts as shorted.
+ * Per-order progress counted in lines, not picks. Each line counts at the furthest step any of
+ * its picks has reached, and at every step before it.
  */
-export function orderLineStatus(
-	orderId: string,
-	orderLines: OrderLine[],
-	picks: Pick[]
-): {
-	picked: number;
-	staged: number;
-	packed: number;
-	loaded: number;
-	shipped: number;
-	shorted: number;
-	total: number;
-} {
-	const lines = linesOf(orderId, orderLines);
-	// Lines that have reached each step, indexed like PROGRESS_STEPS.
-	const reached = PROGRESS_STEPS.map(() => 0);
-	let shorted = 0;
-
-	for (const line of lines) {
-		const statuses = picksOfLine(line, picks).map((p) => p.status);
-		if (statuses.includes('Short')) shorted++;
-
-		// -1 when no pick has been picked yet (all Assigned, Short or Held).
-		const furthest = Math.max(
-			-1,
-			...statuses.map((s) => PROGRESS_STEPS.indexOf(s as (typeof PROGRESS_STEPS)[number]))
-		);
-		for (let step = 0; step <= furthest; step++) reached[step]++;
-	}
-
-	const [picked, staged, packed, loaded, shipped] = reached;
+export function orderLineStatus(orderId: string, orderLines: OrderLine[], picks: Pick[]) {
+	const steps: PickStatus[] = ['Picked', 'Staged', 'Packed', 'Loaded', 'Shipped'];
+	const lines = linesOf(orderId, orderLines).map((line) =>
+		picks.filter(onLine(line)).map((p) => p.status)
+	);
+	const [picked, staged, packed, loaded, shipped] = steps.map(
+		(_, i) => lines.filter((line) => line.some((s) => steps.indexOf(s) >= i)).length
+	);
+	const shorted = lines.filter((line) => line.includes('Short')).length;
 	return { picked, staged, packed, loaded, shipped, shorted, total: lines.length };
 }
+
+/** Everything about one run of the simulator. */
+export function createRun() {
+	resetPickIds();
+	return {
+		orders: createSeedOrders(),
+		orderLines: createSeedOrderLines(),
+		inventory: createSeedInventory(),
+		picks: [] as Pick[],
+		/** SKUs in the picker's cart. */
+		cart: [] as string[],
+		/** True between the last pick of a cart and the cart arriving at staging. */
+		staging: false,
+		/** Replenishments scheduled but not yet on the shelf. */
+		replensInFlight: 0,
+		/** Shown to the picker while a replenishment is on its way. */
+		notice: '',
+		/** For the shift summary. */
+		emptyReports: [] as { itemName: string; location: string }[],
+		replenishments: [] as { itemName: string; location: string; qty: number }[]
+	};
+}
+
+export type Run = ReturnType<typeof createRun>;

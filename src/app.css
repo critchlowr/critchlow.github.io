@@ -1,23 +1,12 @@
 @import 'tailwindcss';
 
-/*
-	Self-hosted, so the font stack declared below is the one that loads. Atkinson
-	Hyperlegible was drawn by the Braille Institute so that letters that are easy to
-	confuse (I, l, 1; O, 0) stay distinct for low-vision readers. One family carries
-	text and controls; its monospace cut sets the simulator's location and order codes.
-	There is no italic file: nothing on the site is set in italics.
-*/
+/* Self-hosted. Atkinson Hyperlegible keeps easily confused letters distinct for low vision. */
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 @import '@fontsource-variable/atkinson-hyperlegible-mono';
 
-/*
-	Headings: Gabarito (SIL Open Font License), a rounded geometric face. The file is
-	a 19 KB cut of the family with weights 600 to 800 and basic Latin only.
-	scripts/make-display-font.mjs rebuilds it.
-*/
+/* Headings: a basic-Latin cut of Gabarito, rebuilt by scripts/make-display-font.mjs. */
 @font-face {
 	font-family: 'Gabarito Display';
-	font-style: normal;
 	font-weight: 600 800;
 	font-display: swap;
 	src: url('./lib/assets/fonts/gabarito-display.woff2') format('woff2');
@@ -26,13 +15,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-	/*
-		Colour ramps for the simulator and its status badges. The page itself uses the
-		semantic tokens further down. Each ramp is generated in OKLCH on Tailwind's
-		lightness curve, so a stop number means the same lightness on every ramp.
-	*/
-
-	/* accent — Mandalay, harvest gold */
+	/* Ramps for the simulator, on Tailwind's lightness curve. Only the stops in use are listed. */
+	/* accent: Mandalay, harvest gold */
 	--color-accent-50: #fef9ef;
 	--color-accent-100: #fef3dc;
 	--color-accent-200: #fbe5b5;
@@ -43,9 +27,8 @@
 	--color-accent-700: #845e00;
 	--color-accent-800: #6d4e00;
 	--color-accent-900: #5a4301;
-	--color-accent-950: #312100;
 
-	/* moss — Dark Fern, field green */
+	/* moss: Dark Fern, field green */
 	--color-moss-50: #f5fcf4;
 	--color-moss-100: #e9fae6;
 	--color-moss-200: #d1f3cb;
@@ -56,22 +39,14 @@
 	--color-moss-700: #397531;
 	--color-moss-800: #31612b;
 	--color-moss-900: #2d5128;
-	--color-moss-950: #112a0e;
 
-	/* warm — the simulator's neutral: parchment, low chroma so it can carry large areas */
-	--color-warm-50: #fbf9f6;
-	--color-warm-100: #f8f3ed;
+	/* warm: parchment, the simulator's neutral */
 	--color-warm-200: #efe6d8;
 	--color-warm-300: #dfd0bc;
-	--color-warm-400: #c5b298;
-	--color-warm-500: #a39074;
 	--color-warm-600: #88765d;
 	--color-warm-700: #71624c;
-	--color-warm-800: #5e5240;
-	--color-warm-900: #4e4538;
-	--color-warm-950: #292219;
 
-	/* ember — Totem Pole, the reds. Not named `red`: @theme extends Tailwind's own red. */
+	/* ember: Totem Pole. Not `red`: @theme extends Tailwind's own red. */
 	--color-ember-50: #fff6f1;
 	--color-ember-100: #ffebe2;
 	--color-ember-200: #ffd4c2;
@@ -81,36 +56,23 @@
 	--color-ember-600: #cc4624;
 	--color-ember-700: #ab381b;
 	--color-ember-800: #8d311a;
-	--color-ember-900: #732e1d;
 	--color-ember-950: #411106;
 
-	/* plum — Loulou, muted so it runs aubergine to lilac instead of turning hot pink */
-	--color-plum-50: #fdf8fe;
+	/* plum: Loulou, muted toward aubergine */
 	--color-plum-100: #fbf0fc;
-	--color-plum-200: #f4dff6;
 	--color-plum-300: #e4c7e8;
-	--color-plum-400: #cba7cf;
-	--color-plum-500: #aa83af;
-	--color-plum-600: #916897;
 	--color-plum-700: #7b5481;
 	--color-plum-800: #68446d;
 	--color-plum-900: #583a5c;
-	--color-plum-950: #301a33;
 
-	/* Typefaces. --font-display is the rounded heading face. */
 	--font-sans:
 		'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	--font-display: 'Gabarito Display', var(--font-sans);
 	--font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
 
-	/*
-		Named type steps for the pages. Adding steps, rather than redefining --text-base
-		and the rest, leaves the simulator's text-sm and text-base sizes untouched.
-	*/
 	--text-display: 4.5rem;
 	--text-display--line-height: 1;
 	--text-display--letter-spacing: -0.03em;
-	/* Section headings and row titles on the main page, set in the display face. */
 	--text-section: clamp(2.25rem, 5vw, 3.5rem);
 	--text-section--line-height: 1;
 	--text-section--letter-spacing: -0.02em;
@@ -120,56 +82,42 @@
 	--text-body: 1.0625rem;
 	--text-body--line-height: 1.6;
 
-	/*
-		Reading measure for body copy: about 70 characters at the body size. Gives the
-		max-w-measure utility.
-	*/
+	--breakpoint-board: 60rem;
 	--container-measure: 38rem;
-
-	/* Easing for small hover movements. */
 	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-	/* Easing for things arriving: fast at first, then settling. */
 	--ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
-
-	/* Tiles, cards and the published paper share one corner radius. */
 	--radius-tile: 1.75rem;
 }
 
 /*
-	Semantic tokens. Components ask for a role (surface, edge, ink) and the role
-	resolves per theme below, so contrast is checked once, at this layer.
-
-	`@theme inline` writes var(--t-*) into each utility instead of a fixed value,
-	so the utilities follow the .dark class. The --t- prefix keeps these apart from
-	the bare --edge and --fill that WarehouseScene sets inline on each carton.
+	Semantic tokens, light then dark. Components ask for a role, so contrast (WCAG 2.2 AA) is
+	settled here. The action fills carry white text in both themes.
 */
-@theme inline {
-	--color-surface: var(--t-surface);
-	--color-surface-raised: var(--t-surface-raised);
-	--color-edge: var(--t-edge);
-	--color-edge-hover: var(--t-edge-hover);
-	--color-ink: var(--t-ink);
-	--color-ink-muted: var(--t-ink-muted);
-	--color-ink-strong: var(--t-ink-strong);
-	--color-brand: var(--t-brand);
-	--color-brand-strong: var(--t-brand-strong);
-	--color-on-brand: var(--t-on-brand);
-	--color-link: var(--t-link);
-	--color-footer: var(--t-footer);
-	--color-band: var(--t-band);
-	--color-chip: var(--t-chip);
-	--color-feature: var(--t-feature);
-	--color-on-feature: var(--t-on-feature);
-	--color-on-feature-muted: var(--t-on-feature-muted);
-	--color-olive: var(--t-olive);
-	--color-espresso: var(--t-espresso);
-	--color-on-espresso: var(--t-on-espresso);
-
-	/*
-		Simulator action fills. Each carries white text and clears 4.5:1 against it,
-		and is dark enough to keep doing so in both themes, so none is redefined for
-		dark mode. Primary actions use bg-brand instead.
-	*/
+@theme static {
+	--color-surface: light-dark(#efe4cf, #1a1410);
+	--color-surface-raised: light-dark(#fbf4e6, #261d16);
+	--color-band: light-dark(#e6d7bc, #211913);
+	--color-edge: light-dark(#bfa98a, #5a4937);
+	--color-edge-hover: light-dark(#2b1e16, #f2e7d6);
+	--color-ink: light-dark(#2b1e16, #f2e7d6);
+	--color-ink-muted: light-dark(#5a4a3c, #cdbda6);
+	--color-ink-strong: light-dark(#1e140e, #ffffff);
+	--color-brand: light-dark(#7a2a26, #f0a898);
+	--color-brand-strong: light-dark(#5c1d1b, #f7c1b4);
+	--color-on-brand: light-dark(#fff8ec, #1a1410);
+	--color-chip: light-dark(#dfd0b0, #3a2e22);
+	--color-focus: light-dark(#2b1e16, #f2e7d6);
+	--color-outline: light-dark(#2b1e16, #f2e7d6);
+	--color-hero: light-dark(#7a2a26, #6f2623);
+	--color-on-hero: #fff3e0;
+	--color-feature: light-dark(#454e22, #353d1a);
+	--color-on-feature: light-dark(#f6f1df, #f2e7d6);
+	--color-on-feature-muted: light-dark(#dedfc2, #d3d3b4);
+	--color-olive: light-dark(#4a5325, #c5d49a);
+	--color-tan: #d8b98f;
+	--color-on-tan: #2b1e16;
+	--color-espresso: light-dark(#2b1e16, #2e2219);
+	--color-on-espresso: #f5efe2;
 	--color-action-go: var(--color-moss-700);
 	--color-action-go-hover: var(--color-moss-800);
 	--color-action-warn: var(--color-ember-700);
@@ -180,226 +128,154 @@
 	--color-action-ship-hover: var(--color-plum-800);
 }
 
-/*
-	Palette "Pegboard". Kraft paper and espresso ink carry the reading. Brick
-	burgundy is the brand colour: the name tile, buttons and links. Olive is the
-	published paper, espresso the simulator tile, and tan and pale kraft the quieter
-	tiles. Blocks are told apart by their colour, with no outlines or shadows. Every
-	text pair passes WCAG 2.2 AA; CI checks the rendered pages with axe and pa11y.
-*/
 :root {
-	--t-surface: #efe4cf;
-	--t-surface-raised: #fbf4e6;
-	--t-band: #e6d7bc;
-	--t-footer: #e6d7bc;
-	--t-edge: #bfa98a;
-	--t-edge-hover: #2b1e16;
-	--t-ink: #2b1e16;
-	--t-ink-muted: #5a4a3c;
-	--t-ink-strong: #1e140e;
-	--t-brand: #7a2a26;
-	--t-brand-strong: #5c1d1b;
-	--t-on-brand: #fff8ec;
-	--t-link: #7a2a26;
-	--t-chip: #dfd0b0;
-	--t-focus: #2b1e16;
-	--t-outline: #2b1e16;
-	--t-hero: #7a2a26;
-	--t-on-hero: #fff3e0;
-	--t-feature: #454e22;
-	--t-on-feature: #f6f1df;
-	--t-on-feature-muted: #dedfc2;
-	--t-olive: #4a5325;
-	--t-tan: #d8b98f;
-	--t-on-tan: #2b1e16;
-	--t-espresso: #2b1e16;
-	--t-on-espresso: #f5efe2;
 	color-scheme: light;
 }
 
 :root.dark {
-	--t-surface: #1a1410;
-	--t-surface-raised: #261d16;
-	--t-band: #211913;
-	--t-footer: #211913;
-	--t-edge: #5a4937;
-	--t-edge-hover: #f2e7d6;
-	--t-ink: #f2e7d6;
-	--t-ink-muted: #cdbda6;
-	--t-ink-strong: #ffffff;
-	--t-brand: #f0a898;
-	--t-brand-strong: #f7c1b4;
-	--t-on-brand: #1a1410;
-	--t-link: #f0a898;
-	--t-chip: #3a2e22;
-	--t-focus: #f2e7d6;
-	--t-outline: #f2e7d6;
-	--t-hero: #6f2623;
-	--t-on-hero: #fff3e0;
-	--t-feature: #353d1a;
-	--t-on-feature: #f2e7d6;
-	--t-on-feature-muted: #d3d3b4;
-	--t-olive: #c5d49a;
-	--t-tan: #d8b98f;
-	--t-on-tan: #2b1e16;
-	--t-espresso: #2e2219;
-	--t-on-espresso: #f5efe2;
 	color-scheme: dark;
 }
 
 /* Blocks with their own dark ground take a light focus ring in both themes. */
 .on-dark {
-	--t-focus: #fff3e0;
+	--color-focus: #fff3e0;
 }
 
-/* One page width, shared by the header, every section and the footer. */
 @utility wrap {
 	max-width: 68rem;
 	margin-inline: auto;
 	padding-inline: clamp(1.25rem, 4vw, 2.5rem);
 }
 
-/*
-	The tile: a rounded block told apart by its colour alone. Forced-colours mode
-	removes background colours, so there it gets a border instead.
-*/
+/* Told apart by colour alone, so forced-colours mode, which removes it, gets a border. */
 @utility tile {
-	border-radius: var(--radius-tile);
-
-	@media (forced-colors: active) {
-		border: 1px solid CanvasText;
-	}
+	@apply rounded-tile forced-colors:border forced-colors:border-[CanvasText];
 }
 
-/*
-	Shared controls. Written once here so every button and text link on the site
-	has the same shape, weight and press behaviour.
-*/
+@utility section-title {
+	@apply font-display text-ink-strong text-section font-extrabold;
+}
+
 @utility btn {
 	@apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-bold;
-	transition:
-		scale 0.12s ease-out,
-		background-color 0.15s ease;
-
-	/* The button gives a little when pressed. */
-	&:active {
-		scale: 0.97;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		transition: none;
-
-		&:active {
-			scale: none;
-		}
-	}
-
-	@media (forced-colors: active) {
-		border: 1px solid ButtonText;
-	}
+	@apply motion-safe:transition-[scale,background-color] motion-safe:active:scale-97;
+	@apply forced-colors:border forced-colors:border-[ButtonText];
 }
 
 @utility btn-primary {
-	background-color: var(--t-brand);
-	color: var(--t-on-brand);
-
-	&:hover {
-		background-color: var(--t-brand-strong);
-	}
+	@apply bg-brand text-on-brand hover:bg-brand-strong;
 }
 
-/* Outlined with an inset ring, so it has an edge on any tile colour. */
 @utility btn-secondary {
-	background-color: var(--t-surface-raised);
-	color: var(--t-ink);
-	box-shadow: inset 0 0 0 2px var(--t-outline);
-
-	&:hover {
-		background-color: var(--t-chip);
-	}
+	@apply bg-surface-raised text-ink hover:bg-chip inset-ring-outline inset-ring-2;
 }
 
-/* The two buttons used on the dark tiles: a cream fill, and a cream outline. */
+/* The two buttons on dark tiles: a cream fill, and a cream outline. */
 @utility btn-light {
-	background-color: var(--t-on-hero);
-	color: #3a1210;
-
-	&:hover {
-		background-color: #ffe4c2;
-	}
+	@apply bg-on-hero text-[#3a1210] hover:bg-[#ffe4c2];
 }
 
 @utility btn-ghost {
-	color: var(--t-on-hero);
-	box-shadow: inset 0 0 0 2px var(--t-on-hero);
-
-	&:hover {
-		background-color: rgb(255 243 224 / 0.12);
-	}
+	@apply text-on-hero inset-ring-on-hero hover:bg-on-hero/12 inset-ring-2;
 }
 
 /* Underlined at rest, so a link never depends on colour alone (SC 1.4.1). */
 @utility link {
-	color: var(--t-link);
-	text-decoration-line: underline;
-	text-underline-offset: 4px;
+	@apply text-brand underline underline-offset-4;
 }
 
 /*
-	The illustrations are drawn in dark ink. On the dark theme, and on the dark tiles in
-	both themes, a thin light edge like a die-cut sticker keeps their outlines readable.
+	The line-art lab, masked so it takes the ink colour. Forced-colours mode repaints
+	backgrounds, which would hide it, so there it opts out and uses a system colour.
 */
+@utility logo-mark {
+	background-color: currentColor;
+	mask: url('/images/logo-dog.png') center / contain no-repeat;
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		background-color: var(--mark, CanvasText);
+	}
+}
+
+/* A details element that slides open where the browser can animate to an element's own height. */
+@utility fold {
+	& > summary {
+		@apply cursor-pointer list-none [&::-webkit-details-marker]:hidden;
+	}
+
+	&::details-content {
+		interpolate-size: allow-keywords;
+		overflow: clip;
+		contain: layout;
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition: 0.3s ease-in-out allow-discrete;
+			transition-property: block-size, content-visibility, display;
+		}
+	}
+
+	&:not([open])::details-content {
+		block-size: 0;
+	}
+}
+
+/* The fold's plus, which turns to a minus when it is open. */
+@utility plus {
+	@apply relative shrink-0;
+
+	&::before,
+	&::after {
+		@apply absolute inset-x-0 top-[calc(50%-var(--bar)/2)] h-(--bar) bg-current content-[''];
+		@apply forced-colors:bg-[CanvasText];
+	}
+
+	&::after {
+		@apply rotate-90 motion-safe:transition-[rotate] motion-safe:duration-200;
+	}
+
+	[open] > summary > &::after {
+		rotate: 0deg;
+	}
+}
+
+/* A thin light edge, like a die-cut sticker, keeps the dark-ink illustrations readable on dark. */
 .sticker-edge,
 .dark .ink-art {
-	filter: drop-shadow(1px 0 0 rgb(255 248 235 / 0.8)) drop-shadow(-1px 0 0 rgb(255 248 235 / 0.8))
-		drop-shadow(0 1px 0 rgb(255 248 235 / 0.8)) drop-shadow(0 -1px 0 rgb(255 248 235 / 0.8));
+	--edge: rgb(255 248 235 / 0.8);
+	filter: drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge))
+		drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 -1px 0 var(--edge));
 }
 
 html {
-	scroll-behavior: smooth;
-	/* The header is fixed, so anchor jumps and focused elements land below it. */
+	/* Anchor jumps and focused elements land below the fixed header. */
 	scroll-padding-top: 5rem;
-}
 
-@media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
+	@media (prefers-reduced-motion: no-preference) {
+		scroll-behavior: smooth;
 	}
 }
 
 @layer base {
 	body {
-		background-color: var(--t-surface);
-		color: var(--t-ink);
-		font-family: var(--font-sans);
-		-webkit-font-smoothing: antialiased;
-		-moz-osx-font-smoothing: grayscale;
+		@apply bg-surface text-ink font-sans antialiased;
 	}
 
-	/*
-		One focus style for every control. It is an outline, not a box-shadow ring,
-		because Windows High Contrast removes box-shadows and keeps outlines.
-	*/
+	/* An outline, not a box-shadow ring, because Windows High Contrast removes box-shadows. */
 	:focus-visible {
 		@apply rounded-sm outline-3 outline-offset-2;
-		outline-color: var(--t-focus);
+		outline-color: var(--color-focus);
 	}
 
 	::selection {
-		background: var(--t-chip);
-		color: var(--t-ink);
+		@apply bg-chip text-ink;
 	}
 
-	h1,
-	h2,
-	h3,
-	h4 {
+	:is(h1, h2, h3, h4) {
 		text-wrap: balance;
 	}
 
-	/* Avoids a last line of one short word where the browser supports it. */
-	p,
-	li {
+	:is(p, li) {
 		text-wrap: pretty;
 	}
 }

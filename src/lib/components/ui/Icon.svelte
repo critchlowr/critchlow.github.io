@@ -1,8 +1,5 @@
 <script lang="ts" module>
-	/*
-		Every icon on the site, as path data on a 24×24 grid. Outline icons are
-		drawn with a 2px stroke; brand marks and the play triangle are filled.
-	*/
+	// Path data on a 24×24 grid. Outline icons are stroked; brand marks and play are filled.
 	const outline = {
 		close: 'M18 6 6 18M6 6l12 12',
 		menu: 'M3 6h18M3 12h18M3 18h18',
@@ -29,29 +26,18 @@
 </script>
 
 <script lang="ts">
-	interface Props {
-		name: IconName;
-		/** Size classes. Colour comes from the surrounding text colour. */
-		class?: string;
-	}
-
-	let { name, class: size = 'h-5 w-5' }: Props = $props();
-
-	const filled = $derived(name in solid);
-	const d = $derived({ ...outline, ...solid }[name]);
+	/** `class` sizes the icon. Its colour comes from the surrounding text colour. */
+	let { name, class: size = 'h-5 w-5' }: { name: IconName; class?: string } = $props();
 </script>
 
 <!-- Always decorative: the control around it carries the name. -->
 <svg
-	xmlns="http://www.w3.org/2000/svg"
-	class="shrink-0 {size}"
+	class={['shrink-0', size, name in solid ? 'fill-current' : 'fill-none stroke-current']}
 	viewBox="0 0 24 24"
-	fill={filled ? 'currentColor' : 'none'}
-	stroke={filled ? 'none' : 'currentColor'}
 	stroke-width="2"
 	stroke-linecap="round"
 	stroke-linejoin="round"
 	aria-hidden="true"
 >
-	<path {d} />
+	<path d={{ ...outline, ...solid }[name]} />
 </svg>

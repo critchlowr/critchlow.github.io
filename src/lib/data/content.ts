@@ -1,17 +1,7 @@
-import type {
-	Experience,
-	Education,
-	Publication,
-	ContactLink,
-	SkillCategory
-} from '#lib/types/index.ts';
-
 export const hero = {
 	name: 'Ryan Critchlow',
 	tagline: 'UX researcher focused on accessibility',
 	intro: 'I plan and run research with the people a technology is for.',
-	// One tile each on the board at the top of the page. The paper's tile takes its
-	// title and nomination from the publications list below.
 	paper: { label: 'Peer-reviewed paper', title: 'Presented at ASSETS 2026', href: '#publications' },
 	korber: {
 		title: 'Three years at Körber in technical support engineering',
@@ -30,11 +20,9 @@ export const hero = {
 	resumeHref: '/Ryans_Resume_2026.pdf'
 };
 
-// Each role is one summary line plus at most three bullets. The full detail lives in
-// the résumé PDF, which is one click away from every section. Roles marked `open`
-// start unfolded (the research role and Körber); the rest are one row each until the
-// reader opens them.
-export const experience: Experience[] = [
+// One summary line plus at most three bullets each; the résumé PDF has the rest. Roles marked
+// `open` start unfolded, and an `id` lets the Skills section link to a role.
+export const experience = [
 	{
 		title: 'Journeyman Carpenter',
 		id: 'atlas',
@@ -48,12 +36,12 @@ export const experience: Experience[] = [
 			'Moving into material takeoffs for millwork that the shop designs and then installs in the field: reading drawings, quantifying materials, and scoping jobs',
 			"Took over the shop's Squarespace site, handling content and structure updates"
 		],
-		stickers: 'bench'
+		stickers: 'bench' as const
 	},
 	{
 		title: 'Graduate Researcher',
 		id: 'kind-lab',
-		stickers: 'research',
+		stickers: 'research' as const,
 		company: 'KIND Lab, Western Washington University',
 		location: 'Bellingham, WA',
 		period: 'Winter 2025 – June 2026',
@@ -90,7 +78,7 @@ export const experience: Experience[] = [
 			'Rebuilt ticket categorization during a NetSuite-to-ServiceNow migration so customers could report issues more easily, and trained four enterprise customers on the new system'
 		],
 		showSimulator: true,
-		stickers: 'warehouse'
+		stickers: 'warehouse' as const
 	},
 	{
 		title: 'Bartender',
@@ -102,7 +90,7 @@ export const experience: Experience[] = [
 		bullets: [
 			'Part of the core team that grew Redlight into a high-volume venue and moved it to a larger location, as Friday sales went from $3,500 to $11,000'
 		],
-		stickers: 'bar'
+		stickers: 'bar' as const
 	},
 	{
 		title: 'Bartender',
@@ -125,15 +113,14 @@ export const experience: Experience[] = [
 		bullets: [
 			'Led a three-person crew across seven projects, assigning tasks by skill level to keep job sites running efficiently'
 		],
-		stickers: 'saw'
+		stickers: 'saw' as const
 	}
 ];
 
-export const education: Education[] = [
+export const education = [
 	{
 		school: 'Western Washington University',
 		degree: 'Master of Science in Computer Science',
-		location: 'Bellingham, WA',
 		period: 'Awarded June 2026',
 		notes: [
 			'Human-Computer Interaction, accessible educational technology, participatory design',
@@ -143,7 +130,6 @@ export const education: Education[] = [
 	{
 		school: 'Western Washington University',
 		degree: 'Bachelor of Arts in Management of Information Systems',
-		location: 'Bellingham, WA',
 		period: 'Awarded June 2020',
 		notes: ['Minor in Data Analytics']
 	}
@@ -157,7 +143,7 @@ export const credentials = {
 };
 
 // Each group says where it was used, so the list reads as evidence, not keywords.
-export const skills: SkillCategory[] = [
+export const skills = [
 	{
 		label: 'Research methods',
 		items: [
@@ -198,18 +184,17 @@ export const skills: SkillCategory[] = [
 	}
 ];
 
-// Shown above the papers. Stated plainly: two research interests and one side interest.
 export const researchInterests =
 	"I'm interested in accessibility education and accessible urban design. I also have a side interest in vertically integrated supply chains in textiles.";
 
-export const publications: Publication[] = [
+// Published papers. The hero's paper tile and the structured data quote the first.
+export const publications = [
 	{
 		authors: 'Yasmine N. Elglaly, Ryan Critchlow, Kristen Shinohara, and Catherine M. Baker',
 		title:
 			'Ableism Unchecked: A Literature Review of Disability Misconceptions in Computing Education',
 		venue:
 			'In Proceedings of the 28th International ACM SIGACCESS Conference on Computers and Accessibility (ASSETS 2026), Vila Nova de Gaia, Portugal, October 2026',
-		status: 'published',
 		honor: 'Nominated for the Social Impact Award',
 		funding:
 			'Supported by the National Science Foundation under Award Nos. 2121549, 2121606, 2121428, 2439816, 2439817, and 2439818.',
@@ -219,17 +204,18 @@ export const publications: Publication[] = [
 			'Coded all 35 papers in the review corpus against a codebook the research team had developed iteratively, and helped identify six recurring patterns of ableism. A second researcher reviewed a subset for consistency. I presented the paper at the conference. It was my first conference talk.',
 		href: 'https://doi.org/10.1145/3797867.3829046',
 		hrefLabel: 'Read the paper in the ACM Digital Library',
-		external: true,
 		// The published version. It is licensed CC BY 4.0, so it can be served from here.
 		pdfHref: '/Ableism_Unchecked_ASSETS_2026.pdf',
 		pdfLabel: 'Download the paper (PDF, 1 MB)'
-	},
+	}
+];
+
+export const inPreparation = [
 	{
 		authors: 'Anonymous authors',
 		title:
 			'A Participatory Evaluation Study of Language Learning Tools with Neurodivergent Children',
 		venue: 'Manuscript in preparation',
-		status: 'in-preparation',
 		contribution:
 			'First author. I planned the build, ran recruitment, designed the instruments, ran the in-home sessions, and coded the analysis. Findings are held until publication.'
 	},
@@ -237,43 +223,42 @@ export const publications: Publication[] = [
 		authors: 'Anonymous authors',
 		title: 'A Study of Motivation in Alt Text Authoring',
 		venue: 'Manuscript in preparation',
-		status: 'in-preparation',
 		contribution:
 			'I joined after the original authors had graduated. I revised the discussion section and worked with the faculty advisor to bring the manuscript to submission readiness.'
 	}
 ];
 
-export const contact: ContactLink[] = [
+export const contact = [
 	{
 		label: 'Email',
 		href: 'mailto:critchlow.rc@gmail.com',
-		icon: 'email',
+		icon: 'email' as const,
 		display: 'critchlow.rc@gmail.com'
 	},
 	{
 		label: 'LinkedIn',
 		href: 'https://linkedin.com/in/ryan-critchlow',
-		icon: 'linkedin',
+		icon: 'linkedin' as const,
 		display: 'ryan-critchlow'
 	},
 	{
 		label: 'GitHub',
 		href: 'https://github.com/critchlowr',
-		icon: 'github',
+		icon: 'github' as const,
 		display: 'critchlowr'
 	},
 	{
 		label: 'Résumé',
 		href: '/Ryans_Resume_2026.pdf',
-		icon: 'resume',
+		icon: 'resume' as const,
 		display: 'Résumé (PDF)'
 	}
 ];
 
 // In page order: the header's scrollspy walks these top to bottom.
 export const navLinks = [
-	{ label: 'Research', href: '/#publications' },
-	{ label: 'Experience', href: '/#experience' },
-	{ label: 'Education', href: '/#education' },
-	{ label: 'Skills', href: '/#skills' }
+	{ label: 'Research', id: 'publications' },
+	{ label: 'Experience', id: 'experience' },
+	{ label: 'Education', id: 'education' },
+	{ label: 'Skills', id: 'skills' }
 ];

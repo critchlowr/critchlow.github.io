@@ -4,17 +4,12 @@
 	import { theme } from '#lib/stores/theme.svelte.ts';
 	import Nav from '#lib/components/layout/Nav.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
-	import SkipLink from '#lib/components/layout/SkipLink.svelte';
 	// The font packages' exports block direct file imports, hence the root-relative paths.
 	import sansLatin from '/node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
 	import displayFont from '#lib/assets/fonts/gabarito-display.woff2?url';
 	import SimulatorDialog from '#lib/components/warehouse/SimulatorDialog.svelte';
 
-	interface Props {
-		children: Snippet;
-	}
-
-	let { children }: Props = $props();
+	let { children }: { children: Snippet } = $props();
 
 	onMount(() => {
 		theme.init();
@@ -28,21 +23,21 @@
 	});
 </script>
 
-<!--
-	Fonts are otherwise found only after the stylesheet is parsed. Preloading the two
-	files used above the fold, the text face and the heading face, starts those
-	downloads at once.
--->
+<!-- The two fonts used above the fold, which the browser would otherwise find late. -->
 <svelte:head>
 	<link rel="preload" href={sansLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
-<SkipLink />
+<a
+	href="#main-content"
+	class="focus:bg-brand-strong focus:text-on-brand sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:px-4 focus:py-2 focus:shadow-lg"
+>
+	Skip to main content
+</a>
 <Nav />
 <main id="main-content" tabindex="-1">
 	{@render children()}
 </main>
 <Footer />
-<!-- One simulator dialog for the whole site; any button can open it. -->
 <SimulatorDialog />

@@ -1,90 +1,45 @@
 <script lang="ts">
-	/**
-	 * Hand-drawn objects from a job, set down in a row under its dates. Sizes and tilts
-	 * are hand-picked and fixed, so nothing moves between the server render and
-	 * hydration. Decorative, so hidden from assistive tech.
-	 */
-	interface Props {
-		set: 'bar' | 'saw' | 'bench' | 'research' | 'warehouse';
-		/** Multiplies every object's width; the sizes below are for a 10rem column. */
-		scale?: number;
-	}
+	/** Hand-drawn objects from a job, set down in a row. Decorative, so hidden from assistive tech. */
+	let { set }: { set: keyof typeof sets } = $props();
 
-	let { set, scale = 1 }: Props = $props();
-
-	// Intrinsic sizes from each SVG's viewBox, for the width/height attributes.
-	const icons = {
-		beaker: [99, 149],
-		coupe: [110, 108],
-		spoons: [55, 133],
-		lumber: [180, 82],
-		saw: [200, 109],
-		chiselboard: [148, 43],
-		rocks: [68, 75],
-		square: [54, 111],
-		tape: [132, 71],
-		clipboard: [81, 105],
-		notes: [71, 73],
-		pencil: [70, 16],
-		cartons: [84, 90]
-	} as const;
-
-	/** Icon, display width (px), tilt (deg). Each row fits the 10rem meta column. */
-	type Sticker = [icon: keyof typeof icons, w: number, tilt: number];
-
-	const sets: Record<typeof set, Sticker[]> = {
+	// Icon, the SVG's intrinsic width and height, display width (px), tilt (deg).
+	const sets = {
 		bar: [
-			['coupe', 38, -5],
-			['beaker', 28, 4],
-			['rocks', 30, -3],
-			['spoons', 17, 8]
+			['coupe', 110, 108, 79.8, -5],
+			['beaker', 99, 149, 58.8, 4],
+			['rocks', 68, 75, 63, -3],
+			['spoons', 55, 133, 35.7, 8]
 		],
 		saw: [
-			['lumber', 56, 2],
-			['saw', 84, -3]
+			['lumber', 180, 82, 117.6, 2],
+			['saw', 200, 109, 176.4, -3]
 		],
 		bench: [
-			['square', 20, 5],
-			['tape', 48, -3],
-			['chiselboard', 66, 2]
+			['square', 54, 111, 42, 5],
+			['tape', 132, 71, 100.8, -3],
+			['chiselboard', 148, 43, 138.6, 2]
 		],
 		research: [
-			['clipboard', 34, -3],
-			['notes', 32, 4],
-			['pencil', 40, -6]
+			['clipboard', 81, 105, 71.4, -3],
+			['notes', 71, 73, 67.2, 4],
+			['pencil', 70, 16, 84, -6]
 		],
-		warehouse: [['cartons', 44, 2]]
-	};
+		warehouse: [['cartons', 84, 90, 92.4, 2]]
+	} as const;
 </script>
 
-<div class="stickers flex flex-wrap items-end gap-x-3 gap-y-2" aria-hidden="true">
-	{#each sets[set] as [icon, w, tilt] (icon)}
+<div class="flex flex-wrap items-end gap-x-3 gap-y-2" aria-hidden="true">
+	{#each sets[set] as [icon, width, height, shown, tilt] (icon)}
+		<!-- `--lean` is set by a hovered row, and tips each object further the way it leans. -->
 		<img
-			class="ink-art h-auto"
+			class="ink-art ease-spring h-auto origin-bottom rotate-[calc(var(--tilt)*var(--lean,1))] motion-safe:transition-[rotate] motion-safe:duration-350"
 			src="/illustrations/{icon}.svg"
 			alt=""
-			width={icons[icon][0]}
-			height={icons[icon][1]}
+			{width}
+			{height}
 			loading="lazy"
 			decoding="async"
-			style="width: {w * scale}px; --tilt: {tilt}deg;"
+			style="width: {shown}px; --tilt: {tilt}deg;"
 		/>
 	{/each}
 </div>
-
-<style>
-	/*
-		Each object rests at its own tilt. `--lean` is set by a hovered row, and tips the
-		objects a little further the same way.
-	*/
-	img {
-		rotate: calc(var(--tilt) * var(--lean, 1));
-		transform-origin: 50% 100%;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		img {
-			transition: rotate 0.35s var(--ease-spring);
-		}
-	}
-</style>

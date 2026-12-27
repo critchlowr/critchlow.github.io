@@ -1,159 +1,93 @@
 <script lang="ts">
 	/**
-	 * A conveyor that delivers its boxes once, when it scrolls into view, then stops.
-	 *
-	 * - Without JavaScript, or with reduced motion on, the boxes simply sit on the belt.
-	 *   Both the parked start and the run are inside a `no-preference` media query, so
-	 *   reduced motion never sees either (WCAG 2.2.2, 2.3.3).
-	 * - "Run the belt again" replays it by re-creating the belt, which restarts the CSS
-	 *   animation. The button only exists when motion is allowed.
+	 * A conveyor that delivers its boxes once, when it scrolls into view, then stops. Without
+	 * JavaScript, or with reduced motion on, the boxes simply sit on the belt (WCAG 2.2.2, 2.3.3).
 	 */
+	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 
-	let root = $state<HTMLElement>();
-	let armed = $state(false);
-	let playing = $state(false);
+	let root: HTMLElement;
+	let phase = $state<'' | 'armed' | 'playing'>('');
 	let delivered = $state(false);
 	let run = $state(0);
 
-	$effect(() => {
-		const el = root;
-		if (!el) return;
-		armed = true;
+	onMount(() => {
+		phase = 'armed';
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				if (!entry.isIntersecting) return;
-				playing = true;
+				phase = 'playing';
 				observer.disconnect();
 			},
 			{ threshold: 0.6 }
 		);
-		observer.observe(el);
+		observer.observe(root);
 		return () => observer.disconnect();
 	});
 
-	function replay() {
-		run += 1;
-		playing = true;
-	}
+	// Left offset, then size.
+	const boxes = [
+		'left-[5%] size-5',
+		'left-[14%] size-3.5',
+		'left-[40%] size-6',
+		'left-[72%] size-4'
+	];
 </script>
 
-<div class="belt relative pt-9 select-none" class:armed class:playing bind:this={root}>
+<div class="belt relative pt-9 select-none {phase}" bind:this={root}>
 	<div class="relative h-10 overflow-hidden" aria-hidden="true">
+		<!-- Re-created on replay, which restarts the animation. Track and boxes travel together. -->
 		{#key run}
-			<!-- The track and boxes travel together, so the belt reads as carrying them. -->
 			<div
-				class="belt-content"
+				class="belt-content relative h-full w-[200%]"
 				onanimationend={(e) => {
 					if (e.target === e.currentTarget) delivered = true;
 				}}
 			>
-				<div class="belt-track"></div>
-				<div class="belt-segment">
-					<div class="box bottom-3 left-[5%] h-5 w-5"></div>
-					<div class="box bottom-3 left-[14%] h-3.5 w-3.5"></div>
-					<div class="box bottom-3 left-[40%] h-6 w-6"></div>
-					<div class="box bottom-3 left-[72%] h-4 w-4"></div>
+				<div class="belt-track absolute bottom-1.5 h-0.5 w-full"></div>
+				<div class="relative h-full w-1/2">
+					{#each boxes as box (box)}
+						<div class="box absolute bottom-3 {box}"></div>
+					{/each}
 				</div>
-				<div class="belt-segment"></div>
 			</div>
 		{/key}
-		<!-- Rollers stay fixed in place. -->
-		<div class="belt-rollers">
+		<div class="absolute inset-x-0 bottom-0 z-1 flex justify-between px-1">
 			{#each { length: 30 } as _, i (i)}
-				<span class="roller"></span>
+				<span class="bg-surface size-1.5 rounded-full border-[1.5px] border-(--belt-line)"></span>
 			{/each}
 		</div>
 	</div>
 	<!-- `delivered` is false until after hydration, so the media query never causes a mismatch. -->
 	{#if delivered && !prefersReducedMotion.current}
-		<button type="button" class="replay text-ink-muted hover:text-ink-strong" onclick={replay}>
+		<button
+			type="button"
+			class="text-ink-muted hover:text-ink-strong absolute top-2 right-0 text-[0.8125rem] font-semibold underline underline-offset-[0.2em]"
+			onclick={() => run++}
+		>
 			Run the belt again
 		</button>
 	{/if}
 </div>
 
 <style>
-	.belt-content {
-		position: relative;
-		display: flex;
-		width: 200%;
-		height: 100%;
-	}
-
-	.belt-segment {
-		width: 50%;
-		height: 100%;
-		position: relative;
-		flex-shrink: 0;
-	}
-
-	/* The belt has no ground of its own: the track and boxes sit on the page. */
 	.belt {
-		--belt-line: var(--t-ink-muted);
-	}
-
-	:global(.dark) .belt {
-		--belt-line: var(--t-edge-hover);
+		--belt-line: light-dark(var(--color-ink-muted), var(--color-edge-hover));
 	}
 
 	.belt-track {
-		position: absolute;
-		bottom: 6px;
-		left: 0;
-		width: 100%;
-		height: 2px;
 		background: repeating-linear-gradient(to right, var(--belt-line) 0 6px, transparent 6px 12px);
 	}
 
 	/* Taped cartons, in the same cardboard and ink as the simulator's. */
 	.box {
-		position: absolute;
 		border-radius: 3px;
 		border: 1.5px solid #3b2a1e;
-		background: #e6bd85
-			linear-gradient(
-				to bottom,
-				transparent calc(50% - 1.5px),
-				#b77a3c calc(50% - 1.5px),
-				#b77a3c calc(50% + 1.5px),
-				transparent calc(50% + 1.5px)
-			);
+		background: linear-gradient(#b77a3c 0 0) center / 100% 3px no-repeat #e6bd85;
 	}
 
 	:global(.dark) .box {
 		outline: 1px solid rgb(255 248 235 / 0.8);
-	}
-
-	.belt-rollers {
-		position: absolute;
-		bottom: 0;
-		left: 0;
-		right: 0;
-		z-index: 1;
-		display: flex;
-		justify-content: space-between;
-		padding: 0 4px;
-		pointer-events: none;
-	}
-
-	.roller {
-		display: block;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		border: 1.5px solid var(--belt-line);
-		background: var(--t-surface);
-	}
-
-	.replay {
-		position: absolute;
-		top: 0.5rem;
-		right: 0;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -168,10 +102,10 @@
 
 		.playing .box {
 			animation: box-bounce 0.3s ease-in-out 5;
-		}
 
-		.playing .box:nth-child(2n) {
-			animation-delay: 0.12s;
+			&:nth-child(2n) {
+				animation-delay: 0.12s;
+			}
 		}
 	}
 
@@ -179,16 +113,9 @@
 		from {
 			transform: translateX(-50%);
 		}
-		to {
-			transform: translateX(0);
-		}
 	}
 
 	@keyframes box-bounce {
-		0%,
-		100% {
-			transform: translateY(0);
-		}
 		50% {
 			transform: translateY(-2px);
 		}

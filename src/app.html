@@ -8,30 +8,21 @@
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<!--
-			The colour mobile browsers use for their own toolbars: the page ground,
-			--t-surface in app.css. With scripts off these follow the system setting; the
-			script below and the theme store set both to the theme in use.
-		-->
+		<!-- Toolbar colour: --color-surface in app.css. The script and the theme store keep it in step. -->
 		<meta name="theme-color" content="#efe4cf" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#1a1410" media="(prefers-color-scheme: dark)" />
 		<script>
 			(function () {
-				const root = document.documentElement;
-				let saved = null;
+				// ?theme=dark|light forces a theme for the headless accessibility runs.
+				let theme = new URLSearchParams(location.search).get('theme');
 				try {
-					saved = localStorage.getItem('theme');
+					theme ||= localStorage.getItem('theme');
 				} catch {
 					// Storage can be blocked; fall back to the system setting.
 				}
-				// ?theme=dark|light forces a theme for the headless accessibility runs,
-				// which cannot drive the toggle or set a stored preference.
-				const forced = new URLSearchParams(location.search).get('theme');
-				const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-				const dark = forced
-					? forced === 'dark'
-					: saved === 'dark' || (saved !== 'light' && prefersDark);
-				if (dark) root.classList.add('dark');
+				const system = matchMedia('(prefers-color-scheme: dark)').matches;
+				const dark = theme === 'dark' || (theme !== 'light' && system);
+				document.documentElement.classList.toggle('dark', dark);
 				document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
 					meta.content = dark ? '#1a1410' : '#efe4cf';
 				});

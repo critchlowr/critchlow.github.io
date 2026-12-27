@@ -1,198 +1,114 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { navLinks } from '#lib/data/content.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
-	let activeSection = $state('');
-	let mobileOpen = $state(false);
+	let active = $state('');
+	let menuOpen = $state(false);
 	let menuButton = $state<HTMLButtonElement>();
 
-	function closeMobile() {
-		mobileOpen = false;
-	}
-
-	function onWindowKeydown(e: KeyboardEvent) {
-		if (e.key !== 'Escape' || !mobileOpen) return;
-		closeMobile();
+	function onkeydown(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || !menuOpen) return;
+		menuOpen = false;
 		menuButton?.focus();
 	}
 
-	// Close once focus leaves the header, so an open menu never covers the content
-	// a keyboard user has moved on to.
-	function onHeaderFocusout(e: FocusEvent) {
-		const header = e.currentTarget as HTMLElement;
-		if (!header.contains(e.relatedTarget as Node | null)) closeMobile();
+	// Close once focus leaves the header, so an open menu never covers the content a
+	// keyboard user has moved on to.
+	function onfocusout(e: FocusEvent & { currentTarget: HTMLElement }) {
+		if (!e.currentTarget.contains(e.relatedTarget as Node | null)) menuOpen = false;
 	}
 
-	// Nav hrefs are root-relative ("/#experience") so they also work from sub-pages.
-	// querySelector needs the bare hash.
-	function hashOf(href: string) {
-		const i = href.indexOf('#');
-		return i === -1 ? '' : href.slice(i);
+	/** Scrollspy: the current section is the last whose top has passed 30% down the viewport. */
+	function spy() {
+		const sections = navLinks.flatMap(({ id }) => document.getElementById(id) ?? []);
+		// The last section can be too short to reach the line, so it wins at the page's end.
+		const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+		const passed = sections.filter((el) => el.getBoundingClientRect().top <= innerHeight * 0.3);
+		active = (atBottom ? sections : passed).at(-1)?.id ?? '';
 	}
-
-	// Scrollspy. The active link is recomputed from the scroll position on each
-	// frame, so it cannot drift out of step with the page.
-	$effect(() => {
-		// Looked up once. On a page without these sections (the error page) the
-		// list is empty and no link is ever marked current.
-		const sections = navLinks
-			.map((l) => document.querySelector<HTMLElement>(hashOf(l.href) || ':not(*)'))
-			.filter((el) => el !== null);
-
-		function update() {
-			// A section is "current" once its top passes this line down the viewport.
-			const line = window.innerHeight * 0.3;
-
-			let current = '';
-			for (const el of sections) {
-				if (el.getBoundingClientRect().top <= line) current = `#${el.id}`;
-			}
-
-			// The last section can be too short to reach the line, so it wins at the
-			// bottom of the page.
-			const atBottom =
-				window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-			const last = sections.at(-1);
-			if (atBottom && last) current = `#${last.id}`;
-
-			activeSection = current;
-		}
-
-		let frame = 0;
-		function schedule() {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(update);
-		}
-
-		update();
-		window.addEventListener('scroll', schedule, { passive: true });
-		window.addEventListener('resize', schedule, { passive: true });
-
-		return () => {
-			cancelAnimationFrame(frame);
-			window.removeEventListener('scroll', schedule);
-			window.removeEventListener('resize', schedule);
-		};
-	});
+	onMount(spy);
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} />
+<svelte:window {onkeydown} onscroll={spy} onresize={spy} />
 
 <header
 	class="border-edge bg-surface/90 fixed top-0 right-0 left-0 z-40 border-b-2 backdrop-blur-md"
-	onfocusout={onHeaderFocusout}
+	{onfocusout}
 >
 	<nav aria-label="Main navigation" class="wrap flex items-center justify-between py-2">
 		<a href="/" class="text-ink-strong flex items-center" aria-label="Ryan Critchlow, home">
-			<!--
-				Drawn as a mask over currentColor rather than an <img>, so the line art
-				takes the ink colour and stays visible in dark mode. The negative margin
-				lets it run larger without making the header taller.
-			-->
-			<span class="logo-mark -my-1.5 h-10 w-[3.9rem] bg-current" aria-hidden="true"></span>
+			<!-- The negative margin lets it run larger without making the header taller. -->
+			<span class="logo-mark -my-1.5 h-10 w-[3.9rem] [--mark:LinkText]" aria-hidden="true"></span>
 		</a>
 
-		<!-- Desktop nav -->
 		<div class="hidden items-center gap-1 md:flex">
-			{#each navLinks as link (link.href)}
+			{#each navLinks as { id, label } (id)}
 				<a
-					href={link.href}
-					class="nav-link relative px-3 py-3 text-sm font-semibold transition-colors {activeSection ===
-					hashOf(link.href)
-						? 'text-ink-strong is-active'
-						: 'text-ink-muted hover:text-ink-strong'}"
-					aria-current={activeSection === hashOf(link.href) ? 'true' : undefined}
+					href="/#{id}"
+					class="nav-link text-ink-muted hover:text-ink-strong aria-[current]:text-ink-strong relative px-3 py-3 text-sm font-semibold transition-colors"
+					aria-current={active === id ? 'true' : undefined}>{label}</a
 				>
-					{link.label}
-				</a>
 			{/each}
 			<ThemeToggle />
 		</div>
 
-		<!-- Mobile menu button -->
 		<div class="flex items-center gap-2 md:hidden">
 			<ThemeToggle />
 			<button
 				bind:this={menuButton}
-				onclick={() => (mobileOpen = !mobileOpen)}
-				aria-expanded={mobileOpen}
+				onclick={() => (menuOpen = !menuOpen)}
+				aria-expanded={menuOpen}
 				aria-controls="mobile-menu"
-				aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+				aria-label={menuOpen ? 'Close menu' : 'Open menu'}
 				class="text-ink-muted hover:bg-band rounded-lg p-3 transition-colors"
 			>
-				<Icon name={mobileOpen ? 'close' : 'menu'} />
+				<Icon name={menuOpen ? 'close' : 'menu'} />
 			</button>
 		</div>
 	</nav>
 
-	<!--
-		Capped to the space under the header and scrollable, so at 400% zoom the last
-		links can still be reached (SC 1.4.10).
-	-->
-	{#if mobileOpen}
+	<!-- Scrolls in the space under the header, so 400% zoom still reaches every link (SC 1.4.10). -->
+	{#if menuOpen}
 		<div
 			id="mobile-menu"
 			class="border-edge bg-surface max-h-[calc(100dvh-4rem)] overflow-y-auto border-t px-[clamp(1.25rem,4vw,2.5rem)] py-2 md:hidden"
 		>
-			{#each navLinks as link (link.href)}
+			{#each navLinks as { id, label } (id)}
 				<a
-					href={link.href}
-					onclick={closeMobile}
-					class="block rounded-md px-3 py-3 text-base font-semibold transition-colors {activeSection ===
-					hashOf(link.href)
-						? 'bg-chip text-ink-strong'
-						: 'text-ink-muted hover:bg-band'}"
-					aria-current={activeSection === hashOf(link.href) ? 'true' : undefined}
+					href="/#{id}"
+					onclick={() => (menuOpen = false)}
+					class={[
+						'block rounded-md px-3 py-3 text-base font-semibold transition-colors',
+						active === id ? 'bg-chip text-ink-strong' : 'text-ink-muted hover:bg-band'
+					]}
+					aria-current={active === id ? 'true' : undefined}>{label}</a
 				>
-					{link.label}
-				</a>
 			{/each}
 		</div>
 	{/if}
 </header>
 
 <style>
-	/*
-		The active marker grows from the centre. The scrollspy updates continuously,
-		so an instant swap between links would flicker.
-	*/
+	/* The active marker grows from the centre, so the scrollspy's swaps don't flicker. */
 	.nav-link::after {
 		content: '';
 		position: absolute;
-		inset-inline: 0.75rem;
-		bottom: 0.45rem;
+		inset: auto 0.75rem 0.45rem;
 		height: 3px;
 		border-radius: 2px;
-		background: var(--t-brand);
+		background: var(--color-brand);
 		transform: scaleX(0);
-		transition: transform 0.22s var(--ease-spring);
 	}
 
-	.nav-link.is-active::after {
+	.nav-link[aria-current]::after {
 		transform: scaleX(1);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
+	@media (prefers-reduced-motion: no-preference) {
 		.nav-link::after {
-			transition: none;
-		}
-	}
-
-	.logo-mark {
-		mask: url('/images/logo-dog.png') center / contain no-repeat;
-		-webkit-mask: url('/images/logo-dog.png') center / contain no-repeat;
-	}
-
-	/*
-		Forced-colours mode (Windows High Contrast) replaces background colours with
-		the system Canvas colour, which would paint the masked logo invisible. Opt
-		this element out and draw it in the system link colour instead.
-	*/
-	@media (forced-colors: active) {
-		.logo-mark {
-			forced-color-adjust: none;
-			background-color: LinkText;
+			transition: transform 0.22s var(--ease-spring);
 		}
 	}
 </style>
